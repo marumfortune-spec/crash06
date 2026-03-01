@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>CRASH PRO | marum01</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+
+<style>
+body{
+    margin:0;
+    font-family:'Poppins',sans-serif;
+    background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    color:white;
+}
+
+.login{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+}
+
+.card{
+    background:rgba(255,255,255,0.05);
+    padding:40px;
+    border-radius:15px;
+    backdrop-filter:blur(12px);
+    text-align:center;
+    width:320px;
+}
+
+input{
+    width:100%;
+    padding:12px;
+    margin:8px 0;
+    border:none;
+    border-radius:8px;
+}
+
+button{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:8px;
+    background:#ff7b00;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.header{
+    padding:15px;
+    text-align:center;
+    background:rgba(0,0,0,0.3);
+}
+
+.logo{
+    font-size:26px;
+    font-weight:700;
+}
+
+.sub{
+    color:#ff7b00;
+    font-size:14px;
+}
+
+.user{
+    font-size:12px;
+    opacity:0.8;
+}
+
+.container{
+    padding:20px;
+    text-align:center;
+}
+
+.counter{
+    font-size:40px;
+    font-weight:bold;
+    margin:20px 0;
+}
+
+.info{
+    margin:10px 0;
+}
+
+.signal{
+    font-size:20px;
+    margin-top:15px;
+    font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div class="login" id="loginPage">
+    <div class="card">
+        <h2>CRASH PRO</h2>
+        <input type="text" id="clientId" placeholder="ID Client (10 chiffres)">
+        <input type="password" id="password" placeholder="Mot de passe">
+        <input type="number" id="capitalInput" placeholder="Capital initial (DA)">
+        <button onclick="login()">Connexion</button>
+    </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none;">
+    <div class="header">
+        <div class="logo">CRASH</div>
+        <div class="sub">marum01</div>
+        <div class="user" id="displayId"></div>
+    </div>
+
+    <div class="container">
+        <div class="counter" id="counter">1.00x</div>
+        <canvas id="chart" height="120"></canvas>
+
+        <div class="info" id="capitalInfo"></div>
+        <div class="info" id="betInfo"></div>
+        <div class="signal" id="signal"></div>
+
+        <br>
+        <button onclick="startCrash()">NOUVEAU CYCLE</button>
+    </div>
+</div>
+
+<script>
+let chart;
+let multiplier=1;
+let interval;
+let capital=0;
+let baseCapital=0;
+let bet=0;
+let stopLoss=0;
+let stopWin=0;
+
+function login(){
+    let id=document.getElementById("clientId").value;
+    let pass=document.getElementById("password").value;
+    let cap=parseFloat(document.getElementById("capitalInput").value);
+
+    if(id.length===10 && /^\d+$/.test(id) && pass==="marum01" && cap>0){
+        baseCapital=cap;
+        capital=cap;
+        bet=(capital*0.03);
+        stopLoss=baseCapital*0.85;
+        stopWin=baseCapital*1.20;
+
+        document.getElementById("loginPage").style.display="none";
+        document.getElementById("app").style.display="block";
+        document.getElementById("displayId").innerText="ID: "+id;
+
+        initChart();
+        updateInfo();
+    }else{
+        alert("Informations incorrectes");
+    }
+}
+
+function initChart(){
+    const ctx=document.getElementById('chart').getContext('2d');
+    chart=new Chart(ctx,{
+        type:'line',
+        data:{
+            labels:[],
+            datasets:[{
+                data:[],
+                borderColor:'#ff7b00',
+                borderWidth:3,
+                tension:0.3
+            }]
+        },
+        options:{
+            animation:false,
+            scales:{
+                x:{display:false},
+                y:{beginAtZero:true}
+            }
+        }
+    });
+}
+
+function startCrash(){
+
+    if(capital<=stopLoss){
+        document.getElementById("signal").innerHTML="🛑 STOP LOSS ATTEINT";
+        return;
+    }
+
+    if(capital>=stopWin){
+        document.getElementById("signal").innerHTML="🎯 OBJECTIF ATTEINT";
+        return;
+    }
+
+    clearInterval(interval);multiplier=1;
+    chart.data.labels=[];
+    chart.data.datasets[0].data=[];
+    chart.update();
+
+    let crashPoint=(Math.random()*4+1); // plus réaliste
+
+    interval=setInterval(()=>{
+        multiplier+=0.03;
+        document.getElementById("counter").innerText=multiplier.toFixed(2)+"x";
+
+        chart.data.labels.push('');
+        chart.data.datasets[0].data.push(multiplier);
+        chart.update();
+
+        if(multiplier>=crashPoint){
+            clearInterval(interval);
+            settleRound(crashPoint);
+        }
+
+    },80);
+}
+
+function settleRound(crashPoint){
+
+    let cashout=1.7;
+
+    if(crashPoint>=cashout){
+        let gain=bet*(cashout-1);
+        capital+=gain;
+        document.getElementById("signal").innerHTML="🟢 GAIN +" + gain.toFixed(0)+" DA";
+    }else{
+        capital-=bet;
+        document.getElementById("signal").innerHTML="🔴 PERTE -" + bet.toFixed(0)+" DA";
+    }
+
+    bet=capital*0.03;
+    updateInfo();
+}
+
+function updateInfo(){
+    document.getElementById("capitalInfo").innerHTML=
+        "Capital: "+capital.toFixed(0)+" DA";
+
+    document.getElementById("betInfo").innerHTML=
+        "Mise (3%): "+bet.toFixed(0)+" DA | Stop Loss: "+stopLoss.toFixed(0)+" DA | Stop Win: "+stopWin.toFixed(0)+" DA";
+}
+</script>
+
+</body>
+</html>
